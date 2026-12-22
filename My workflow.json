@@ -1,0 +1,475 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "decc49ac-5948-42c2-b84e-1865622c72cf",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        16,
+        0
+      ],
+      "id": "d462aa88-7842-4e14-9da1-1495cec95330",
+      "name": "Webhook",
+      "webhookId": "decc49ac-5948-42c2-b84e-1865622c72cf"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9012fc3a-6240-4525-bd3e-aa99b6f0e8f8",
+              "name": "email_text",
+              "value": "={{ $json.body.email_text }}",
+              "type": "string"
+            },
+            {
+              "id": "422076ce-3be9-4a21-8d80-b3b066332c3e",
+              "name": "given_label",
+              "value": "={{ $json.body.given_label }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "b1c24d7f-fcef-4b49-a021-36ba63c3165f",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You classify support emails.\nClasses and meanings:\nbilling: charges, invoices, payment problems\ndelivery: shipping, tracking, parcel issues\nrefund: asking for money back or returns\ntechnical: app, website, login, bugs\nother: general questions that fit none above\n\nReply with only the class name, in lowercase.\nEmail: {{ $json.email_text }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        448,
+        0
+      ],
+      "id": "30f9ba06-5e87-4f4f-b28a-90dca576ad1e",
+      "name": "Basic LLM Chain",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        384,
+        208
+      ],
+      "id": "b386cb13-af32-424f-9db1-ed03033bcb26",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "Y8MzsGPWd1IPzRYs",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a17e8c5a-347c-466e-8ca2-0718f0e90b0e",
+              "leftValue": "={{ $json.text.trim().toLowerCase() }}",
+              "rightValue": "={{ $('Edit Fields').item.json.given_label }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        800,
+        -32
+      ],
+      "id": "0f0b19ba-d324-4206-849c-6aabfb0ae6bf",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "SWbv3Tw1jTWkeXmA",
+          "mode": "list",
+          "cachedResultName": "label_results",
+          "cachedResultUrl": "/projects/OHGMuuFdhbT1IfBb/datatables/SWbv3Tw1jTWkeXmA"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "email_text": "={{ $('Edit Fields').item.json.email_text }}",
+            "given_label": "={{ $('Edit Fields').item.json.given_label }}",
+            "predicted_label": "={{ $('Basic LLM Chain').item.json.text }}",
+            "status": "={{\"needs_review\"}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "email_text",
+              "displayName": "email_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "given_label",
+              "displayName": "given_label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "predicted_label",
+              "displayName": "predicted_label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        -96
+      ],
+      "id": "b0b4e5fa-81bc-4133-9da9-67da7ca0d253",
+      "name": "Insert row"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "SWbv3Tw1jTWkeXmA",
+          "mode": "list",
+          "cachedResultName": "label_results",
+          "cachedResultUrl": "/projects/OHGMuuFdhbT1IfBb/datatables/SWbv3Tw1jTWkeXmA"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "email_text": "={{ $('Edit Fields').item.json.email_text }}",
+            "given_label": "={{ $('Edit Fields').item.json.given_label }}",
+            "predicted_label": "={{ $('Basic LLM Chain').item.json.text }}",
+            "status": "ok"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "email_text",
+              "displayName": "email_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "given_label",
+              "displayName": "given_label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "predicted_label",
+              "displayName": "predicted_label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        32
+      ],
+      "id": "cd2a4f1f-001a-44cb-bdb4-90a525212fb1",
+      "name": "Insert row1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1232,
+        -32
+      ],
+      "id": "546a6fb2-fc29-40ff-9a42-13d24b7b6ebb",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "SWbv3Tw1jTWkeXmA",
+          "mode": "list",
+          "cachedResultName": "label_results",
+          "cachedResultUrl": "/projects/OHGMuuFdhbT1IfBb/datatables/SWbv3Tw1jTWkeXmA"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "email_text": "email_text",
+            "given_label": "given_label",
+            "predicted_label": "none",
+            "status": "error"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "email_text",
+              "displayName": "email_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "given_label",
+              "displayName": "given_label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "predicted_label",
+              "displayName": "predicted_label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        176
+      ],
+      "id": "a35e5880-0627-4743-ad59-825a02037b31",
+      "name": "Insert row2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Insert row2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Insert row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert row": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert row1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert row2": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "6e8cf708-f0e9-4b07-89d9-ec4c4d34cf1d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d502143ee5f30ad7c62171b47ac0685f6319d26ab32ad80680f4ec83d2bfe173"
+  },
+  "nodeGroups": [],
+  "id": "9xwr0guzezI5lMTZ",
+  "tags": []
+}
